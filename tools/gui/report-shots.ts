@@ -84,6 +84,12 @@ const shots = (eventId: string): Shot[] => [
     await page.evaluate(() => window.scrollBy(0, 120));
     await page.waitForTimeout(500);
   } },
+  { file: "um-04-search-empty-phone.png", hash: "#peta", width: 390, height: 683, act: async (page) => {
+    await page.locator('button[aria-label^="Daftar "]').first().click();
+    await page.waitForTimeout(900);
+    await page.getByPlaceholder("Cari judul atau lokasi...").fill("Kalideres Utara Raya");
+    await page.waitForTimeout(1_000);
+  } },
   { file: "um-06-sign-in.png", hash: "#masuk", width: 1280, height: 800 },
 ];
 
