@@ -1,7 +1,7 @@
 /**
  * GUI-05: report screenshots from the hosted site, one file per report figure, each in the aspect ratio of the
  * image it replaces in the Google Docs report. Public pages only, no sign-in. Uses whatever is published at the time.
- *   GUI_BASE_URL=https://… GUI_RESOLVE="host=ip" GUI_OUT=dir node --import tsx tools/gui/report-shots.ts
+ *   GUI_BASE_URL=https://… GUI_RESOLVE="host=ip" GUI_OUT=dir GUI_ONLY=a.png,b.png node --import tsx tools/gui/report-shots.ts
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -74,6 +74,17 @@ const shots = (eventId: string): Shot[] => [
     await page.waitForTimeout(600);
   } },
   { file: "fig-5-17-map-dark.png", hash: "#peta", width: 1280, height: 800, scheme: "dark" },
+  // UM-01: public user manual figures that the report set does not cover.
+  { file: "um-05-briefing-jakarta-timur.png", hash: "#ringkasan-saya", width: 1280, height: 1100, act: async (page) => {
+    await page.getByLabel("Tambah tempat").fill("Jakarta Timur");
+    await page.getByRole("button", { name: "Tambah", exact: true }).first().click();
+    await page.getByRole("button", { name: "Tampilkan ringkasan" }).click();
+    await page.waitForTimeout(3_500);
+    await page.locator(".briefing-results, [class*=briefing]").first().scrollIntoViewIfNeeded().catch(() => undefined);
+    await page.evaluate(() => window.scrollBy(0, 120));
+    await page.waitForTimeout(500);
+  } },
+  { file: "um-06-sign-in.png", hash: "#masuk", width: 1280, height: 800 },
 ];
 
 async function main() {
@@ -91,7 +102,8 @@ async function main() {
     await probe.close();
     if (!eventId) throw new Error("no published event found");
     console.log(`event ${eventId}`);
-    for (const shot of shots(eventId)) {
+    const only = (process.env.GUI_ONLY ?? "").split(",").filter(Boolean);
+    for (const shot of shots(eventId).filter((item) => only.length === 0 || only.includes(item.file))) {
       const context = await browser.newContext({
         viewport: { width: shot.width, height: shot.height },
         deviceScaleFactor: shot.scale ?? 1,
