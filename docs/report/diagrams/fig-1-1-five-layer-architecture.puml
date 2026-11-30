@@ -9,7 +9,7 @@ package "L1 Data and knowledge" as L1 {
   }
   rectangle "Report revisions, evidence chunks,\nai_jobs queue" as REV
 }
-package "Intelligence service (apps/intelligence)" as INT {
+package "Intelligence service" as INT {
   rectangle "Interpret, embed, retrieve,\ncorrelate (Mastra workflow)" as WF
 }
 package "L4 Application integration" as L4 {
@@ -21,11 +21,11 @@ package "L4 Application integration" as L4 {
 }
 package "Not on the live path" as SIDE {
   together {
-    rectangle "L2 model adapter\nNineRouter, retrieval" as L2
+    rectangle "L2 model adapter\nretrieval before reasoning" as L2
     rectangle "L3 investigation\nimplemented, not connected" as L3
   }
 }
-rectangle "Readers\n#peta web map, Android (public read)" as RD
+rectangle "Readers\nweb map and Android app (public read)" as RD
 
 ACQ --> TRI
 TRI --> REV

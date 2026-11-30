@@ -1,6 +1,6 @@
 # Report diagrams (DOC-REPORT-01)
 
-PlantUML sources for the university report figures, drawn for the system as built on 12 Nov 2026.
+PlantUML sources for the university report figures, drawn for the system as built on 12 Nov 2026; Figures 1.1, 3.1, 3.2, 3.7 and 3.8 redrawn on 30 Nov 2026 for the hosted system (DOC-REPORT-04).
 The report itself is a Google Doc (link in the README), so the old images are not in this repo. Each
 line below states what the figure now shows and what it changes. For Figure 1.1 the closest earlier
 source in this repo is `docs/diagrams/five-layer-architecture.svg`, whose L3 label is "Inference &

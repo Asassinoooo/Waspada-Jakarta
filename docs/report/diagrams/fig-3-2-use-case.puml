@@ -10,20 +10,22 @@ actor "System agents" as S
 actor "External sources\nand model gateway" as E
 
 rectangle "Waspada Jakarta" {
-  usecase "Browse map, list\nand updates" as UC1
+  usecase "Browse map, list,\nsearch and filter" as UC1
   usecase "Open incident detail,\nevidence and freshness" as UC2
-  usecase "Register, log in,\nset local interests" as UC3
+  usecase "Follow places and topics,\nget device notifications" as UC3
+  usecase "Register, sign in,\nreset password with a code" as UC9
   usecase "Review evidence queue\nand publish or reject" as UC4
   usecase "View pipeline flow\nand 3D embeddings" as UC5
-  usecase "Manage accounts and\nview source data (demo)" as UC6
+  usecase "Manage roles, issue reset codes,\napprove or revoke sources" as UC6
   usecase "Auto-publish without\ndiscrepancy; expire after 48 h" as UC7
   usecase "Acquire, triage,\ninterpret and correlate" as UC8
 }
 
 V --> UC1
 V --> UC2
+V --> UC3
 U --|> V
-U --> UC3
+U --> UC9
 M --|> U
 M --> UC4
 M --> UC5
