@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { createElement, Suspense, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -212,12 +214,12 @@ test("the demo presentation detail shows a status while its module loads, then t
  * no lazily loaded route module is reachable. A dynamic import() is not followed, so it does not count.
  */
 test("the first-screen import graph does not reach the lazily loaded route modules", () => {
-  const srcUrl = new URL("../src/", import.meta.url);
+  const srcDir = fileURLToPath(new URL("../src/", import.meta.url));
   const resolveSource = (fromFile: string, specifier: string): string | null => {
     if (!specifier.startsWith(".")) return null;
-    const base = new URL(specifier, new URL(fromFile, srcUrl)).pathname;
+    const base = path.resolve(path.dirname(fromFile), specifier);
     const candidates = [base.replace(/\.js$/, ".ts"), base.replace(/\.js$/, ".tsx"), base.replace(/\.js$/, ".js"), base];
-    return candidates.find((candidate) => existsSync(candidate) && candidate.startsWith(srcUrl.pathname)) ?? null;
+    return candidates.find((candidate) => existsSync(candidate) && candidate.startsWith(srcDir)) ?? null;
   };
   const staticSpecifiers = (text: string): string[] => {
     const code = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
@@ -231,7 +233,7 @@ test("the first-screen import graph does not reach the lazily loaded route modul
   };
 
   const visited = new Set<string>();
-  const queue = [new URL("App.tsx", srcUrl).pathname];
+  const queue = [path.join(srcDir, "App.tsx")];
   while (queue.length > 0) {
     const file = queue.shift()!;
     if (visited.has(file)) continue;
@@ -242,7 +244,7 @@ test("the first-screen import graph does not reach the lazily loaded route modul
     }
   }
 
-  const names = [...visited].map((file) => file.slice(srcUrl.pathname.length));
+  const names = [...visited].map((file) => path.relative(srcDir, file).replace(/\\/g, "/"));
   const lazyRouteModules = [
     "Preferences.tsx",
     "PresentationDetail.tsx",
