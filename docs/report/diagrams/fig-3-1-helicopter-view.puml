@@ -2,24 +2,32 @@
 !include theme/waspada-report.theme.puml
 top to bottom direction
 
-rectangle "CLIENTS\nWeb app (React)\nreaders, incident detail, admin" as WEB
-rectangle "CLIENTS\nAndroid app (Flutter)\npublic read only" as APP
-rectangle "SERVICES (local live mode)\nWorker API\n/api/v1, moderation, auth" as API
-rectangle "SERVICES\nIntelligence job runner\napps/intelligence (Mastra)" as JOB
-rectangle "SERVICES\nIngestion pollers (60 s)\nL1 triage gate" as ING
-rectangle "SERVICES\nPublication gate (L4)\nauto-publish or moderator queue" as GATE
-rectangle "EXTERNAL\nPetaBencana, BMKG CAP,\n14 RSS feeds" as SRC
-rectangle "EXTERNAL\nNineRouter gateway\nchat and embedding" as NR
-database "STORAGE\nPostgreSQL / PGlite\nwaspada.* schema" as DB
+together {
+  rectangle "CLIENTS\nWeb app (React)\nmap, detail, admin workspace" as WEB
+  rectangle "CLIENTS\nAndroid app (Flutter)\npublic read, device notifications" as APP
+}
+package "Cloudflare Workers" as CF {
+  rectangle "Worker API\npublic /api/v1, accounts,\nmoderation, pipeline flow" as API
+  rectangle "Publication gate (L4)\nauto-publish or\nmoderator queue" as GATE
+  rectangle "Public snapshot\ncache (KV)" as KV
+}
+package "GitHub Actions (hourly, started by the Worker cron)" as GHA {
+  rectangle "Ingest cycle (L1)\npoll, prefilter, triage" as ING
+  rectangle "Intelligence service\nMastra: interpret, embed,\nretrieve, correlate" as JOB
+}
+database "Neon PostgreSQL\nPostGIS, pgvector\nwaspada.* schema" as DB
+rectangle "EXTERNAL SOURCES\nPetaBencana, BMKG,\n14 RSS feeds" as SRC
+rectangle "MODEL PROVIDER\nGoogle AI Studio\n(NineRouter locally)" as LLM
 
-WEB --> API
+WEB --> API : HTTPS
 APP --> API : public GET only
-API --> GATE
-JOB --> GATE : POST proposal
-SRC --> ING : poll or push
+API --> KV : read published
+API --> DB : read, review
+API --> GATE : moderator decision
+SRC --> ING : poll
+ING --> JOB : ai_jobs
+JOB --> LLM : chat, embedding
+JOB --> GATE : proposal
+GATE --> DB : publish version
 ING --> DB : reports, jobs
-JOB --> NR : interpret, embed
-JOB --> DB : lease, write
-GATE --> DB : decisions, publish
-API --> DB : read
 @enduml

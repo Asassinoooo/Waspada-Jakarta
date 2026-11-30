@@ -2,18 +2,31 @@
 !include theme/waspada-report.theme.puml
 top to bottom direction
 
-node "Browser\ndesktop or phone" as BR
-rectangle "IMPLEMENTED\nWorker API in one Node process\n:8787, serves apps/web/dist" as WAPI
-rectangle "IMPLEMENTED\nPollers (60 s) and\njob runner" as POLL
-database "PGlite file\n.data/live-db" as PG
-rectangle "External providers\nPetaBencana, BMKG, 14 RSS feeds,\nNineRouter gateway" as SRC
-rectangle "PLANNED / GATED\nCloudflare Workers" as CF #F2F6F4;line.dashed
-database "PLANNED / GATED\nNeon PostgreSQL" as NEON #F2F6F4;line.dashed
+together {
+  node "Browser\ndesktop or phone" as BR
+  node "Android phone\nAPK from GitHub Releases" as PH
+}
+node "Cloudflare Workers (Free)" as CF {
+  rectangle "Worker\nstatic web app + API\ncron at minute 7 of each hour" as WK
+  database "KV\npublic snapshot" as KV
+}
+node "Cloudflare Hyperdrive" as HD
+database "Neon PostgreSQL (Free)\nPostGIS, pgvector" as NEON
+node "GitHub Actions" as GH {
+  rectangle "CI/CD: tests, e2e,\ndeploy on push to main" as CI
+  rectangle "Hosted ingest job\none bounded cycle" as ING
+}
+rectangle "Providers\nPetaBencana, BMKG, 14 RSS feeds,\nGoogle AI Studio" as SRC
+node "Developer laptop (WSL)\nlocal live mode, PGlite" as DEV
 
-BR --> WAPI : HTTP
-WAPI --> PG : reads, writes
-POLL --> PG : leases, writes
-POLL --> SRC : poll, chat, embedding
-BR ..> CF : planned
-CF ..> NEON : planned
+BR --> WK : HTTPS
+PH --> WK : HTTPS, public reads
+WK --> KV
+WK --> HD : SQL
+HD --> NEON
+WK ..> ING : workflow_dispatch
+ING --> NEON : SQL
+ING --> SRC : poll, model calls
+CI ..> WK : wrangler deploy
+DEV ..> CI : git push
 @enduml
