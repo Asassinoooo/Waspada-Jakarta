@@ -1,4 +1,5 @@
 import { providerFetchAllowed } from "./provider-fetch-access.js";
+import { BrandMark } from "./ui/BrandMark.js";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import type { PublicContext } from "@waspada/worker/public-contracts";
 import type { SessionEnvelope } from "@waspada/worker/account-contracts";
@@ -21,7 +22,7 @@ import { PublishedEventModeration } from "./PublishedEventModeration.js";
 
 // Each heavy tab loads only when it opens: three.js with the embedding view, @xyflow/react with the flow,
 // and the source map with the demo source tab. Akun is already part of the main chunk through AccountPages.
-const AdminDashboard = lazy(() => import("./AdminDashboard.js"));
+const AdminOverview = lazy(() => import("./AdminOverview.js"));
 const ModeratorReview = lazy(() => import("./ModeratorReview.js").then((module) => ({ default: module.ModeratorReview })));
 const PipelineFlow = lazy(() => import("./pipeline-flow-entry.js"));
 const Embedding3DVisualization = lazy(() =>
@@ -112,7 +113,7 @@ export function AdminWorkspace({ initialTab, session, context, isNarrowScreen, o
     if (isNarrowScreen && tabNeedsWideScreen(tab)) return <NarrowScreenNotice canOpenReview={allowedIds.includes("tinjau")} />;
     switch (tab) {
       case "ringkasan":
-        return <Suspense fallback={<TabLoading label="Memuat ringkasan…" />}><AdminDashboard /></Suspense>;
+        return <Suspense fallback={<TabLoading label="Memuat ringkasan…" />}><AdminOverview canOpenSources={allowedIds.includes("sumber")} /></Suspense>;
       case "tinjau":
         return (
           <>
@@ -136,7 +137,7 @@ export function AdminWorkspace({ initialTab, session, context, isNarrowScreen, o
       <a className="skip-link" href="#main-content">Lewati ke konten utama</a>
       <header className="admin-ws__header">
         <div className="admin-ws__identity">
-          <a className="admin-ws__home" href="#peta">Waspada Jakarta</a>
+          <a className="admin-ws__home" href="#peta"><span className="brand-mark admin-ws__mark" aria-hidden="true"><BrandMark /></span>Waspada Jakarta</a>
           <h1 className="admin-ws__title">Ruang kerja</h1>
           <p className="admin-ws__tab-title">{definition?.title}</p>
         </div>

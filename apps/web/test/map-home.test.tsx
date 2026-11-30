@@ -8,7 +8,7 @@ import { SiteHeader } from "../src/AppShell.js";
 import { routeFromHash } from "../src/App.js";
 import { MapEventList, EMPTY_LIST_NOTE, EMPTY_LIST_TITLE, EMPTY_RECENT_TITLE, RECENT_SCOPE_TEXT, showAllText } from "../src/MapEventList.js";
 import { MapFilterSheet, DEFAULT_MAP_FILTER_VALUE, FACILITY_NOTE, RECENCY_NOTE } from "../src/MapFilterSheet.js";
-import { MapHome } from "../src/MapHome.js";
+import { MapHome, WIDENED_BY_LINK_TEXT } from "../src/MapHome.js";
 import { buildEventHash, parseEventIdFromHash } from "../src/map-links.js";
 import {
   countActiveFilters,
@@ -87,10 +87,11 @@ test("deep link resolves an event only when it is in the published list", () => 
 
 test("the toolbar and zoom group show at most five controls on the first screen", () => {
   const html = renderToStaticMarkup(createElement(MapHome, { now: FIXTURE_NOW, initialEvents: [event("evt-1")], initialMarkers: markers }));
-  const toolbar = html.match(/class="toolbar map-home__toolbar">([\s\S]*?)<\/div>/)?.[1] ?? "";
+  // PR #5 split the toolbar into a left (list) and right (filter) group; search moved into the list panel.
+  const toolbar = [...html.matchAll(/class="toolbar map-home__toolbar[^"]*">([\s\S]*?)<\/div>/g)].map((match) => match[1]).join("");
   const zoom = html.match(/class="map-zoom-controls"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? "";
   const controls = (toolbar.match(/<(button|input)\b/g) ?? []).length + (zoom.match(/<(button|input)\b/g) ?? []).length;
-  assert.ok(controls > 0 && controls <= 5, `found ${controls} controls`);
+  assert.ok(controls >= 4 && controls <= 5, `found ${controls} controls`);
   assert.doesNotMatch(zoom, /Pusatkan/, "recentre is shown only once the view has moved");
 });
 
@@ -473,4 +474,32 @@ test("MAP-RECENT-01: an empty 24-hour window with older events offers to show th
 test("MAP-RECENT-01: a deep link to an older event widens the window so the linked event is shown", () => {
   const source = readFileSync(new URL("../src/MapHome.tsx", import.meta.url), "utf8");
   assert.match(source, /publishedRecently\(target\.event, now\) \? DEFAULT_MAP_FILTER_VALUE : withRecency\(DEFAULT_MAP_FILTER_VALUE, "all"\)/u);
+});
+
+test("GUI-03: a card without a named place does not spell out the missing place; the badge says it once", () => {
+  const html = renderToStaticMarkup(createElement(MapEventList, {
+    headingId: "t",
+    status: "loaded",
+    events: [
+      event("no-place-1", { location_label: null, scope: { places: [], services: [], institutions: [], audiences: [] } }),
+      event("place-1", { location_label: null, scope: { places: ["Kemang"], services: [], institutions: [], audiences: [] } }),
+    ],
+    markers: new Map(),
+    selectedId: null,
+    filtersActive: false,
+    errorMessage: null,
+    onSelect: () => {},
+    onReset: () => {},
+    onRetry: () => {},
+  }));
+  assert.doesNotMatch(html, /Lokasi tidak tercatat/u);
+  assert.match(html, /Kemang/u);
+  assert.match(html, /Belum dipetakan/u);
+});
+
+test("GUI-03: the widened-window caption names why every report shows, without safety wording", () => {
+  assert.equal(WIDENED_BY_LINK_TEXT, "Semua laporan ditampilkan karena tautan ini menunjuk laporan lama.");
+  assert.doesNotMatch(WIDENED_BY_LINK_TEXT, /\baman\b/iu);
+  const html = renderToStaticMarkup(createElement(MapHome, { now: FIXTURE_NOW, initialEvents: [event("evt-1")], initialMarkers: markers }));
+  assert.doesNotMatch(html, /tautan ini menunjuk laporan lama/u, "not shown without a widening link");
 });

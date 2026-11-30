@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { createElement, Suspense, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -192,8 +194,8 @@ test("the header and footer intent handler prefetches the link under the pointer
   assert.deepEqual(loaded, ["preferences"]);
 
   const shell = readFileSync(new URL("../src/AppShell.tsx", import.meta.url), "utf8");
-  assert.match(shell, /<header\b[^>]*onPointerOver=\{prefetchRouteOnIntent\}[^>]*onFocus=\{prefetchRouteOnIntent\}[^>]*onTouchStart=\{prefetchRouteOnIntent\}>/);
-  assert.match(shell, /<footer\b[^>]*onPointerOver=\{prefetchRouteOnIntent\}[^>]*onFocus=\{prefetchRouteOnIntent\}[^>]*onTouchStart=\{prefetchRouteOnIntent\}>/);
+  assert.match(shell, /<header className=\{`site-header\$\{brandCollapsed \? " site-header--collapsed" : ""\}`\} onPointerOver=\{prefetchRouteOnIntent\} onFocus=\{prefetchRouteOnIntent\} onTouchStart=\{prefetchRouteOnIntent\}>/);
+  assert.match(shell, /<footer className="site-footer" onPointerOver=\{prefetchRouteOnIntent\} onFocus=\{prefetchRouteOnIntent\} onTouchStart=\{prefetchRouteOnIntent\}>/);
 });
 
 test("the demo presentation detail shows a status while its module loads, then the fixture", async () => {
@@ -212,12 +214,12 @@ test("the demo presentation detail shows a status while its module loads, then t
  * no lazily loaded route module is reachable. A dynamic import() is not followed, so it does not count.
  */
 test("the first-screen import graph does not reach the lazily loaded route modules", () => {
-  const srcUrl = new URL("../src/", import.meta.url);
+  const srcDir = fileURLToPath(new URL("../src/", import.meta.url));
   const resolveSource = (fromFile: string, specifier: string): string | null => {
     if (!specifier.startsWith(".")) return null;
-    const base = new URL(specifier, new URL(fromFile, srcUrl)).pathname;
+    const base = path.resolve(path.dirname(fromFile), specifier);
     const candidates = [base.replace(/\.js$/, ".ts"), base.replace(/\.js$/, ".tsx"), base.replace(/\.js$/, ".js"), base];
-    return candidates.find((candidate) => existsSync(candidate) && candidate.startsWith(srcUrl.pathname)) ?? null;
+    return candidates.find((candidate) => existsSync(candidate) && candidate.startsWith(srcDir)) ?? null;
   };
   const staticSpecifiers = (text: string): string[] => {
     const code = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
@@ -231,7 +233,7 @@ test("the first-screen import graph does not reach the lazily loaded route modul
   };
 
   const visited = new Set<string>();
-  const queue = [new URL("App.tsx", srcUrl).pathname];
+  const queue = [path.join(srcDir, "App.tsx")];
   while (queue.length > 0) {
     const file = queue.shift()!;
     if (visited.has(file)) continue;
@@ -242,7 +244,7 @@ test("the first-screen import graph does not reach the lazily loaded route modul
     }
   }
 
-  const names = [...visited].map((file) => file.slice(srcUrl.pathname.length));
+  const names = [...visited].map((file) => path.relative(srcDir, file).replace(/\\/g, "/"));
   const lazyRouteModules = [
     "Preferences.tsx",
     "PresentationDetail.tsx",
@@ -269,4 +271,16 @@ test("the first-screen import graph does not reach the lazily loaded route modul
   }
   assert.equal(names.includes("MapHome.tsx"), true, "the map home stays on the first screen");
   assert.equal(names.includes("EventDetail.tsx"), true, "the event detail panel stays on the first screen");
+});
+
+test("opening an admin hash preloads the workspace and its overview chunks with the session check, and nothing else does", () => {
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  const routes = readFileSync(new URL("../src/lazy-routes.tsx", import.meta.url), "utf8");
+  // App starts the preload only on the admin-workspace screen.
+  assert.match(app, /if \(route\.screen === "admin-workspace"\) preloadAdminRoute\(window\.location\.hash\);/);
+  // The overview chunk is preloaded only for the overview tab; other tabs load their own chunk when they open.
+  assert.match(routes, /if \(tab === "ringkasan"\) loadAdminOverview\(\)/);
+  // A hash that is not an admin route is ignored without touching any loader.
+  assert.doesNotThrow(() => lazyRoutes.preloadAdminRoute("#peta"));
+  assert.doesNotThrow(() => lazyRoutes.preloadAdminRoute("#ringkasan-saya"));
 });

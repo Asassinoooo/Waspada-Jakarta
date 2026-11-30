@@ -166,7 +166,7 @@ test("on a narrow screen Alur and Embedding show an empty state instead of the c
   }
   // The overview is lazy: on a cold render it shows its loading state, and once loaded it renders inline.
   const overview = renderToStaticMarkup(<AdminWorkspace initialTab="ringkasan" session={adminSession} context={demoContext} isNarrowScreen={true} onRefreshSession={() => {}} />);
-  assert.match(overview, /Memuat ringkasan…|class="admin-page"/u);
+  assert.match(overview, /Memuat ringkasan…|class="overview"/u);
   assert.doesNotMatch(overview, /Buka di layar yang lebih lebar/u);
 });
 
@@ -182,7 +182,7 @@ test("the header offers one primary link per tab and keeps the way back to the p
   const admin = renderToStaticMarkup(<AdminWorkspace initialTab="ringkasan" session={adminSession} context={demoContext} isNarrowScreen={false} onRefreshSession={() => {}} />);
   assert.equal((admin.match(/class="button button--primary admin-ws__primary"/gu) ?? []).length, 1);
   assert.match(admin, /class="button button--primary admin-ws__primary" href="#admin\/tinjau">Tinjau bukti<\/a>/u);
-  assert.match(admin, /class="admin-ws__home" href="#peta">Waspada Jakarta<\/a>/u);
+  assert.match(admin, /class="admin-ws__home" href="#peta"><span class="brand-mark admin-ws__mark" aria-hidden="true"><svg class="brand-mark__svg"[\s\S]*?<\/span>Waspada Jakarta<\/a>/u);
   assert.match(admin, /aria-label="Aksi lain"|>Aksi lain</u, "secondary actions sit in the ⋯ menu");
 
   const moderatorOnAlur = renderToStaticMarkup(<AdminWorkspace initialTab="alur" session={moderatorSession} context={null} isNarrowScreen={false} onRefreshSession={() => {}} />);

@@ -171,9 +171,10 @@ test("empty preferences render a labelled editor and all ten contract categories
   assert.match(markup, /name="audiences"/);
   assert.equal((markup.match(/name="categories"/g) ?? []).length, CATEGORY_VALUES.length);
   for (const category of CATEGORY_VALUES) assert.match(markup, new RegExp('value="' + category + '"'));
-  assert.match(markup, /Minat di perangkat ini/);
-  assert.match(markup, /Pencocokan dilakukan di browser ini; minat Anda tidak dikirim ke layanan/);
-  assert.match(markup, /Notifikasi hanya berjalan selama tab Waspada Jakarta terbuka/);
+  assert.match(markup, /Minat tetap di browser ini/);
+  assert.match(markup, /Minat dikirim ke layanan hanya saat Anda meminta briefing dan tidak disimpan oleh layanan/);
+  assert.match(markup, /Menghapus data browser juga menghapus minat tersimpan/);
+  assert.match(markup, /status dataset belum dapat diverifikasi/);
   assert.match(markup, /Simpan di perangkat ini/);
   assert.match(markup, /Hapus semua minat/);
   // HOSTED-32: the place help text does not promise a kecamatan or kelurahan match, which the service cannot confirm.
@@ -196,10 +197,11 @@ test("saved preferences render their values without claiming a relevance match",
   assert.match(markup, /TransJakarta/);
   assert.match(markup, /mahasiswa/);
   assert.match(markup, /Minat yang tersimpan di browser ini telah dimuat/);
+  assert.match(markup, /status dataset belum dapat diverifikasi/);
   assert.doesNotMatch(markup, /Tampilkan ringkasan|Perbarui ringkasan|Tidak dinilai/);
 });
 
-test("rendering saved live preferences does not request briefing data", (t) => {
+test("rendering saved live preferences leaves briefing idle until the explicit request action", (t) => {
   const storage = new MemoryStorage();
   savePreferences(storage, {
     places: ["Pondok Labu"],
@@ -222,8 +224,8 @@ test("rendering saved live preferences does not request briefing data", (t) => {
   });
 
   const markup = renderToStaticMarkup(<Preferences storage={storage} context={liveContext} />);
-  assert.match(markup, /Pondok Labu/);
-  assert.doesNotMatch(markup, /Tampilkan ringkasan/);
+  assert.match(markup, /Briefing belum diminta/);
+  assert.match(markup, />Tampilkan ringkasan</);
   assert.equal(requests, 0);
 });
 
@@ -333,4 +335,17 @@ test("ST-F-02: a briefing that repeats one event shows that event once, at its f
   assert.equal(countCards(markup, "Koreksi Cawang"), 1);
   assert.ok(markup.indexOf("Koreksi Cawang") < markup.indexOf("Genangan lain"), "the first occurrence keeps its place");
   assert.match(markup, /2 informasi terbit cocok dengan pilihan Anda\./u);
+});
+
+test("GUI-03: places and categories lead; services, institutions and audiences wait in one disclosure", () => {
+  const empty = renderToStaticMarkup(<Preferences storage={new MemoryStorage()} />);
+  assert.match(empty, /<details class="preferences-more"><summary>Minat lain: layanan, institusi, kelompok<\/summary>/u, "closed when empty");
+  assert.ok(empty.indexOf('name="places"') < empty.indexOf('name="categories"'), "places before categories");
+  assert.ok(empty.indexOf('name="categories"') < empty.indexOf('name="services"'), "categories before the disclosure");
+  assert.doesNotMatch(empty, /Belum ada minat untuk|karakter Unicode per nilai|kontrak briefing/u);
+
+  const storage = new MemoryStorage();
+  savePreferences(storage, { places: [], services: ["TransJakarta"], institutions: [], audiences: [], categories: [] });
+  const saved = renderToStaticMarkup(<Preferences storage={storage} />);
+  assert.match(saved, /<details class="preferences-more" open="">/u, "open when a rarer kind holds a value");
 });
